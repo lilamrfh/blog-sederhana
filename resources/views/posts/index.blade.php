@@ -2,16 +2,14 @@
 
 @section('content')
 <div class="container">
-    <h2 class="mb-4">Semua Post</h2>
+    <h2 class="mb-4">📚 Semua Post</h2>
 
-    {{-- Tombol tambah hanya untuk user login --}}
     @auth
-        <a href="{{ route('posts.create') }}" class="btn btn-primary mb-3">+ Tambah Post</a>
+        <a href="{{ route('posts.create') }}" class="btn btn-primary mb-4">+ Tambah Post</a>
     @endauth
 
-    {{-- Filter kategori --}}
     <form method="GET" action="{{ route('posts.index') }}" class="mb-4">
-        <select name="category" onchange="this.form.submit()" class="form-select" style="width:auto;">
+        <select name="category" onchange="this.form.submit()" class="form-select w-auto d-inline">
             <option value="">-- Semua Kategori --</option>
             @foreach(\App\Models\Category::all() as $cat)
                 <option value="{{ $cat->slug }}" {{ request('category')==$cat->slug?'selected':'' }}>
@@ -21,34 +19,43 @@
         </select>
     </form>
 
-    {{-- List post --}}
-    @forelse($posts as $post)
-        <div class="mb-4 border-bottom pb-2">
-            <h4>
-                <a href="{{ route('posts.show', $post) }}">{{ $post->title }}</a>
-            </h4>
-            <small>
-                {{ $post->user->name }} · {{ $post->category->name ?? 'Umum' }} · {{ $post->created_at->diffForHumans() }}
-            </small>
-            <p>{{ $post->excerpt }}</p>
+    <div class="row">
+        @forelse($posts as $post)
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <a href="{{ route('posts.show', $post) }}" class="text-decoration-none">
+                                {{ $post->title }}
+                            </a>
+                        </h5>
+                        <p class="card-text text-muted small">
+                            {{ $post->user->name }} · {{ $post->category->name ?? 'Umum' }}
+                        </p>
+                        <p class="card-text">{{ Str::limit($post->excerpt, 120) }}</p>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between">
+                        <small class="text-muted">{{ $post->created_at->diffForHumans() }}</small>
+                        <div>
+                            @can('update', $post)
+                                <a href="{{ route('posts.edit', $post) }}" class="btn btn-sm btn-warning">Edit</a>
+                            @endcan
+                            @can('delete', $post)
+                                <form action="{{ route('posts.destroy', $post) }}" method="POST" class="d-inline">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-danger" onclick="return confirm('Yakin hapus?')">Hapus</button>
+                                </form>
+                            @endcan
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @empty
+            <p>Tidak ada post.</p>
+        @endforelse
+    </div>
 
-            {{-- Tombol edit & hapus untuk author / admin --}}
-            @can('update', $post)
-                <a href="{{ route('posts.edit', $post) }}" class="btn btn-sm btn-warning">Edit</a>
-            @endcan
-            @can('delete', $post)
-                <form action="{{ route('posts.destroy', $post) }}" method="POST" class="d-inline">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Yakin hapus?')">Hapus</button>
-                </form>
-            @endcan
-        </div>
-    @empty
-        <p>Tidak ada post.</p>
-    @endforelse
-
-    <div>
+    <div class="mt-4">
         {{ $posts->links() }}
     </div>
 </div>
